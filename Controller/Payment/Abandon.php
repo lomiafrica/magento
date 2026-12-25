@@ -100,7 +100,7 @@ class Abandon extends AbstractLomiPayment implements CsrfAwareActionInterface
 
             if ($abandoned) {
                 $this->messageManager->addNoticeMessage(
-                    __('Payment was cancelled. Your cart has been restored — you can place your order again.')
+                    __('Payment was cancelled. Your cart has been restored.')
                 );
             }
         }

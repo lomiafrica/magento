@@ -155,7 +155,7 @@ class LomiApiClient
     private function request(string $method, string $endpoint, ?array $data): object
     {
         if ($this->secretKey === '') {
-            throw new ApiException('lomi. API secret key is not configured.');
+            throw new ApiException('lomi. secret key is not configured.');
         }
 
         $url = $this->getBaseUrl() . $endpoint;
@@ -220,15 +220,15 @@ class LomiApiClient
 
         switch ($httpCode) {
             case 401:
-                return 'Invalid secret API key for ' . $modeLabel . ' mode. Copy the key from Dashboard → Developers → API keys.' . $reference;
+                return 'Invalid secret key for ' . $modeLabel . ' mode.' . $reference;
             case 403:
-                return 'This API key cannot perform this action. Check key permissions in the lomi. dashboard.' . $reference;
+                return 'This secret key cannot perform this action.' . $reference;
             case 404:
-                return 'lomi. could not find this resource. Confirm test/live mode matches the keys in your dashboard.' . $reference;
+                return 'lomi. could not find this payment. Check that test mode matches the secret key.' . $reference;
             case 422:
                 return 'Payment could not be created: ' . $detail . '.' . $reference;
             default:
-                return 'lomi. returned an error (' . $httpCode . '): ' . $detail . '.' . $reference . ' See docs.lomi.africa/build/ecommerce-extensions/magento.';
+                return 'lomi. returned an error (' . $httpCode . '): ' . $detail . '.' . $reference;
         }
     }
 
