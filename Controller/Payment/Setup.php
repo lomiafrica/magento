@@ -67,7 +67,7 @@ class Setup extends AbstractLomiPayment
         $data = $this->lomiClient->createCheckoutSession($payload);
 
         if (empty($data->checkout_url) || empty($data->checkout_session_id)) {
-            throw new ApiException('lomi. did not return checkout_url or checkout_session_id.');
+            throw new ApiException('lomi. could not start the payment.');
         }
 
         $payment = $order->getPayment();

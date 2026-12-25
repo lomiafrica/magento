@@ -34,20 +34,9 @@ class Webhook extends \Magento\Config\Block\System\Config\Form\Field
             \Magento\Framework\UrlInterface::URL_TYPE_LINK,
             true
         ) . 'lomi/payment/webhook';
-        $dashboardUrl = 'https://dashboard.lomi.africa';
-
-        $html = '<div class="lomi-webhook-hint">';
-        $html .= '<p><strong>' . __('Webhook URL for your store:') . '</strong></p>';
-        $html .= '<p><code>' . $this->escapeHtml($webhookUrl) . '</code></p>';
-        $html .= '<p>' . __(
-            'Create a webhook in the lomi. dashboard (Developers → Webhooks) with this URL. Subscribe at least to %1 and %2.',
-            '<code>PAYMENT_SUCCEEDED</code>',
-            '<code>REFUND_COMPLETED</code>'
-        ) . '</p>';
-        $html .= '<p>' . __(
-            'Open the dashboard: %1',
-            '<a href="' . $this->escapeUrl($dashboardUrl) . '" target="_blank" rel="noopener">' . $this->escapeHtml($dashboardUrl) . '</a>'
-        ) . '</p>';
+        $html = '<div class="lomi-webhook-url">';
+        $html .= '<code>' . $this->escapeHtml($webhookUrl) . '</code>';
+        $html .= '<p class="note" style="margin-top:0.5em;"><span>' . __('Add this URL as a webhook in the lomi. dashboard.') . '</span></p>';
         $html .= '</div>';
 
         return $html;

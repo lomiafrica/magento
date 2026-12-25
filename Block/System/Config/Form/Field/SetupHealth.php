@@ -27,6 +27,11 @@ class SetupHealth extends \Magento\Config\Block\System\Config\Form\Field
      */
     private $storeManager;
 
+    /**
+     * @var string[]|null
+     */
+    private $issues;
+
     public function __construct(
         \Magento\Backend\Block\Template\Context $context,
         PaymentHelper $paymentHelper,
@@ -42,11 +47,48 @@ class SetupHealth extends \Magento\Config\Block\System\Config\Form\Field
     }
 
     /**
+     * Hide the whole row when setup is complete.
+     *
+     * @param AbstractElement $element
+     * @return string
+     */
+    public function render(AbstractElement $element)
+    {
+        if ($this->getIssues() === []) {
+            return '';
+        }
+
+        return parent::render($element);
+    }
+
+    /**
      * @param AbstractElement $element
      * @return string
      */
     protected function _getElementHtml(AbstractElement $element)
     {
+        $html = '<ul class="lomi-setup-issues" style="margin:0;padding:0;list-style:none;">';
+
+        foreach ($this->getIssues() as $issue) {
+            $html .= '<li style="margin:0 0 0.5em;">' . $this->escapeHtml($issue) . '</li>';
+        }
+
+        $html .= '</ul>';
+
+        return $html;
+    }
+
+    /**
+     * Problems the merchant can act on. Empty when setup is complete.
+     *
+     * @return string[]
+     */
+    private function getIssues(): array
+    {
+        if ($this->issues !== null) {
+            return $this->issues;
+        }
+
         $method = $this->paymentHelper->getMethodInstance(LomiMethod::CODE);
         $testMode = (bool) $method->getConfigData('test_mode');
         $secretConfigured = $testMode
@@ -56,76 +98,36 @@ class SetupHealth extends \Magento\Config\Block\System\Config\Form\Field
             ? (string) $method->getConfigData('test_webhook_secret') !== ''
             : (string) $method->getConfigData('live_webhook_secret') !== '';
 
-        $store = $this->storeManager->getStore();
-        $isSecure = $store->isCurrentlySecure();
+        $issues = [];
 
-        $checks = [
-            [
-                'label' => __('API secret key'),
-                'status' => $secretConfigured ? 'ok' : 'error',
-                'message' => $secretConfigured
-                    ? __('Configured')
-                    : __('Missing — add your test or live secret key below.'),
-            ],
-            [
-                'label' => __('Webhook signing secret'),
-                'status' => $webhookConfigured ? 'ok' : 'warning',
-                'message' => $webhookConfigured
-                    ? __('Configured')
-                    : __('Recommended — required to verify PAYMENT_SUCCEEDED and REFUND_COMPLETED webhooks.'),
-            ],
-            [
-                'label' => __('HTTPS'),
-                'status' => $isSecure ? 'ok' : 'warning',
-                'message' => $isSecure
-                    ? __('Enabled')
-                    : __('Not detected — use HTTPS in production.'),
-            ],
-            [
-                'label' => __('Test mode'),
-                'status' => $testMode ? 'warning' : 'ok',
-                'message' => $testMode ? __('Sandbox API active') : __('Live API active'),
-            ],
-        ];
+        if (!(bool) $method->getConfigData('active')) {
+            $issues[] = (string) __('lomi. is disabled.');
+        }
 
-        if ($secretConfigured) {
+        if (!$secretConfigured) {
+            $issues[] = (string) ($testMode
+                ? __('Test secret key is missing.')
+                : __('Live secret key is missing.'));
+        } else {
             try {
                 $this->lomiApiClient->testConnection();
-                $checks[] = [
-                    'label' => __('API connection'),
-                    'status' => 'ok',
-                    'message' => __('GET /me succeeded'),
-                ];
             } catch (ApiException $exception) {
-                $checks[] = [
-                    'label' => __('API connection'),
-                    'status' => 'error',
-                    'message' => $exception->getMessage(),
-                ];
+                $issues[] = $exception->getMessage();
             }
         }
 
-        $html = '<div class="lomi-setup-health">';
-        $html .= '<table class="admin__table-secondary" style="max-width:720px;margin-bottom:1.5em;">';
-        $html .= '<thead><tr><th>' . __('Check') . '</th><th>' . __('Status') . '</th><th>' . __('Details') . '</th></tr></thead><tbody>';
-
-        foreach ($checks as $check) {
-            $statusLabel = __('OK');
-            if ($check['status'] === 'error') {
-                $statusLabel = __('Action required');
-            } elseif ($check['status'] === 'warning') {
-                $statusLabel = __('Warning');
-            }
-
-            $html .= '<tr>';
-            $html .= '<td>' . $this->escapeHtml((string) $check['label']) . '</td>';
-            $html .= '<td>' . $this->escapeHtml((string) $statusLabel) . '</td>';
-            $html .= '<td>' . $this->escapeHtml((string) $check['message']) . '</td>';
-            $html .= '</tr>';
+        if (!$webhookConfigured) {
+            $issues[] = (string) ($testMode
+                ? __('Test webhook secret is missing.')
+                : __('Live webhook secret is missing.'));
         }
 
-        $html .= '</tbody></table></div>';
+        if (!$this->storeManager->getStore()->isCurrentlySecure()) {
+            $issues[] = (string) __('The store is not using HTTPS.');
+        }
 
-        return $html;
+        $this->issues = $issues;
+
+        return $this->issues;
     }
 }

@@ -82,7 +82,7 @@ class Callback extends AbstractLomiPayment
                     'lomi.: hosted checkout session expired without a completed payment.'
                 );
                 $this->messageManager->addNoticeMessage(
-                    __('Payment was cancelled. Your cart has been restored — you can place your order again.')
+                    __('Payment was cancelled. Your cart has been restored.')
                 );
 
                 return $this->_redirect('checkout', ['_fragment' => 'payment']);
